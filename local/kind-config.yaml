@@ -1,0 +1,15 @@
+# 本地 kind 集群：把宿主机的 UDP 30000 / 30001 转发到节点的同号 NodePort
+# 世界1: 宿主机 30000/udp -> NodePort 30000 -> Pod 30000
+# 世界2: 宿主机 30001/udp -> NodePort 30001 -> Pod 30000
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: luanti
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30000
+        hostPort: 30000
+        protocol: UDP
+      - containerPort: 30001
+        hostPort: 30001
+        protocol: UDP

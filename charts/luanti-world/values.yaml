@@ -1,0 +1,76 @@
+# ---------------------------------------------------------------
+# luanti-world: 一个 release = 一个世界
+# 用法: helm install world1 ./charts/luanti-world -f local/world1.values.yaml
+# release 名称会直接当作 StatefulSet / Service / PVC 的名字
+# ---------------------------------------------------------------
+
+image:
+  repository: ghcr.io/luanti-org/luanti
+  # 固定版本，不要用 latest。客户端和服务端版本必须一致。
+  # 注意: 我没能验证 ghcr 上存在 5.18.1 这个 tag，部署前请先 docker pull 确认。
+  tag: "5.18.1"
+  pullPolicy: IfNotPresent
+
+# 游戏 ID。Minetest Game 的 ID 是 "minetest"。
+# 先用 `docker run --rm <image> --gameid list` 确认镜像里有哪些游戏。
+gameId: minetest
+
+# 世界目录名（放在数据目录的 .minetest/worlds/ 下面）
+worldName: world
+
+# 容器内部端口。所有世界都固定 30000，
+# 世界之间的区别只在 Service 对外的端口。
+containerPort: 30000
+
+# fsGroup 会让挂载进来的卷对该组可写，并把这个组加进容器进程的附加组，
+# 所以即使镜像里服务端用户的 UID 和这里不同，卷通常也能写（EBS 需要，kind 通常不需要）。
+# 官方镜像实际使用的用户我没有验证，可用下面的命令查看：
+#   docker inspect ghcr.io/luanti-org/luanti:5.18.1 --format '{{.Config.User}}'
+podSecurityContext:
+  fsGroup: 30000
+
+# 容器启动参数。如果镜像的 ENTRYPOINT 不是 luantiserver，这里要相应调整。
+# 默认值在 statefulset.yaml 里用 gameId / worldName / containerPort 拼出来。
+extraArgs: []
+
+# 写进 /etc/minetest/minetest.conf 的设置，key: value 一行一个。
+# 以下设置名来自我的记忆，请对照官方 settings 文档核对。
+config:
+  server_name: "Luanti on Kubernetes"
+  server_description: "Private survival world"
+  creative_mode: false
+  enable_damage: true
+  max_users: 5
+  # 不要把服务器公布到公开列表（邀请制）
+  server_announce: false
+  # 新玩家必须设置密码
+  disallow_empty_password: true
+  # 管理员玩家名（该玩家加入时拥有全部权限），按需打开：
+  # name: your_admin_name
+
+service:
+  # 本地 kind: NodePort；EKS: LoadBalancer（NLB 支持 UDP）
+  type: ClusterIP
+  # 对外端口。两个世界要不同，例如 30000 和 30001。
+  port: 30000
+  # type=NodePort 时才有用，留空则自动分配
+  nodePort: null
+  annotations: {}
+
+persistence:
+  enabled: true
+  size: 5Gi
+  # 留空 = 使用集群默认 StorageClass。EKS 上之后会指定 gp3。
+  storageClassName: ""
+  accessModes:
+    - ReadWriteOnce
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 256Mi
+  limits:
+    memory: 768Mi
+
+# 给服务端足够时间在收到 SIGTERM 后保存地图
+terminationGracePeriodSeconds: 60
