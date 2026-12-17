@@ -1,0 +1,10 @@
+worldName: world2
+
+config:
+  server_name: "Luanti World 2"
+  server_description: "Survival world 2"
+
+service:
+  type: NodePort
+  port: 30001
+  nodePort: 30001

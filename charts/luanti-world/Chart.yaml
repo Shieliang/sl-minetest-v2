@@ -1,0 +1,7 @@
+apiVersion: v2
+name: luanti-world
+description: One Luanti (formerly Minetest) world = one StatefulSet + one PVC + one UDP Service
+type: application
+version: 0.1.0
+# 这里的 appVersion 只是标注，真正使用的镜像 tag 在 values.yaml 的 image.tag
+appVersion: "5.18.1"

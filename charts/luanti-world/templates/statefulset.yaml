@@ -1,0 +1,122 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: luanti-world
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  # 一个世界只能有一个服务端进程，不要调大
+  replicas: 1
+  # serviceName 严格来说应该指向 headless Service；
+  # 这里只有一个副本且不需要稳定的 Pod DNS，所以直接指向主 Service。
+  serviceName: {{ .Release.Name }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: luanti-world
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: luanti-world
+        app.kubernetes.io/instance: {{ .Release.Name }}
+      annotations:
+        # 配置变了就滚动重启 Pod
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+      - name: install-game
+        image: alpine:3.20
+        command:
+          - sh
+          - -c
+          - |
+            GAMES_DIR=/var/lib/minetest/.minetest/games
+            if [ ! -d "$GAMES_DIR/minetest" ]; then
+              echo "Downloading minetest_game..."
+              mkdir -p "$GAMES_DIR"
+              wget -qO /tmp/game.tar.gz https://github.com/luanti-org/minetest_game/archive/refs/heads/master.tar.gz
+              tar -xzf /tmp/game.tar.gz -C "$GAMES_DIR"
+              mv "$GAMES_DIR/minetest_game-master" "$GAMES_DIR/minetest"
+              rm /tmp/game.tar.gz
+              echo "Done!"
+            else
+              echo "Game already installed, skipping."
+            fi
+              if [ ! -d "$GAMES_DIR/minetest" ]; then
+              echo "Downloading minetest_game..."
+              mkdir -p "$GAMES_DIR"
+              wget -qO /tmp/game.tar.gz https://github.com/luanti-org/minetest_game/archive/refs/heads/master.tar.gz
+              tar -xzf /tmp/game.tar.gz -C "$GAMES_DIR"
+              mv "$GAMES_DIR/minetest_game-master" "$GAMES_DIR/minetest"
+              rm /tmp/game.tar.gz
+              echo "Done!"
+            else
+              echo "Game already installed, skipping."
+            fi
+            chown -R 30000:30000 /var/lib/minetest/.minetest
+        volumeMounts:
+          - name: data
+            mountPath: /var/lib/minetest
+      containers:
+        - name: luanti
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # 假设镜像的 ENTRYPOINT 是 luantiserver，这里只传参数。
+          # 部署前请用 docker inspect 核对。
+          args:
+            - --config
+            - /etc/minetest/minetest.conf
+            - --gameid
+            - {{ .Values.gameId | quote }}
+            - --world
+            - /var/lib/minetest/.minetest/worlds/{{ .Values.worldName }}
+            - --port
+            - {{ .Values.containerPort | quote }}
+            {{- range .Values.extraArgs }}
+            - {{ . | quote }}
+            {{- end }}
+          ports:
+            - name: game
+              containerPort: {{ .Values.containerPort }}
+              protocol: UDP
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/minetest
+            - name: config
+              mountPath: /etc/minetest
+              readOnly: true
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ .Release.Name }}-config
+        {{- if not .Values.persistence.enabled }}
+        - name: data
+          emptyDir: {}
+        {{- end }}
+  {{- if .Values.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          app.kubernetes.io/name: luanti-world
+          app.kubernetes.io/instance: {{ .Release.Name }}
+      spec:
+        accessModes:
+          {{- toYaml .Values.persistence.accessModes | nindent 10 }}
+        {{- if .Values.persistence.storageClassName }}
+        storageClassName: {{ .Values.persistence.storageClassName | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.persistence.size }}
+  {{- end }}
