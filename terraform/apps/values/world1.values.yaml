@@ -1,0 +1,24 @@
+worldName: world1
+
+config:
+  server_name: "Luanti World 1 (GKE)"
+  server_description: "Private survival world on GKE"
+
+service:
+  type: LoadBalancer
+  port: 30000
+  nodePort: null
+
+persistence:
+  enabled: true
+  size: 5Gi
+  storageClassName: "standard-rwo"
+  accessModes:
+    - ReadWriteOnce
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 768Mi
