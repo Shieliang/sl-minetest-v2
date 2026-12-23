@@ -48,17 +48,6 @@ spec:
             else
               echo "Game already installed, skipping."
             fi
-              if [ ! -d "$GAMES_DIR/minetest" ]; then
-              echo "Downloading minetest_game..."
-              mkdir -p "$GAMES_DIR"
-              wget -qO /tmp/game.tar.gz https://github.com/luanti-org/minetest_game/archive/refs/heads/master.tar.gz
-              tar -xzf /tmp/game.tar.gz -C "$GAMES_DIR"
-              mv "$GAMES_DIR/minetest_game-master" "$GAMES_DIR/minetest"
-              rm /tmp/game.tar.gz
-              echo "Done!"
-            else
-              echo "Game already installed, skipping."
-            fi
             chown -R 30000:30000 /var/lib/minetest/.minetest
         volumeMounts:
           - name: data
