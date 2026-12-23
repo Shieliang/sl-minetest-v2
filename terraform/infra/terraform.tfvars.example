@@ -6,3 +6,5 @@ machine_type      = "e2-medium"
 node_disk_size_gb = 30
 use_spot          = true
 node_count        = 1
+backup_bucket_name = "your-gcp-project-id-backups"
+backup_k8s_sas     = ["luanti/world1-backup"]

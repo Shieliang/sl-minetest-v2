@@ -134,3 +134,36 @@ resource "google_container_node_pool" "primary_nodes" {
 
   depends_on = [google_project_iam_member.gke_node_roles]
 }
+
+# 6. 备份专用 Service Account（仅给 backup CronJob 使用，与节点 SA 和游戏容器隔离）
+resource "google_service_account" "backup" {
+  account_id   = "luanti-backup-sa"
+  display_name = "Luanti backup CronJob service account"
+
+  depends_on = [google_project_service.apis]
+}
+
+# 最小权限：只允许创建新备份对象，不能删除或覆盖旧快照
+resource "google_storage_bucket_iam_member" "backup_bucket_creator" {
+  bucket = var.backup_bucket_name
+  role   = "roles/storage.objectCreator"
+  member = "serviceAccount:${google_service_account.backup.email}"
+}
+
+# Workload Identity 绑定：允许指定的 K8s ServiceAccount 无密钥模拟备份 GSA
+resource "google_service_account_iam_member" "backup_workload_identity" {
+  for_each = toset(var.backup_k8s_sas)
+
+  service_account_id = google_service_account.backup.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[${each.value}]"
+
+  depends_on = [google_container_cluster.primary]
+}
+
+# 允许 gcloud storage cp 上传前检查目标对象是否存在（仍不授予 delete 权限）
+resource "google_storage_bucket_iam_member" "backup_bucket_viewer" {
+  bucket = var.backup_bucket_name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.backup.email}"
+}

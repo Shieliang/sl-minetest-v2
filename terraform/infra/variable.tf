@@ -44,3 +44,14 @@ variable "node_count" {
   type        = number
   default     = 1
 }
+
+variable "backup_bucket_name" {
+  description = "Existing GCS bucket name for Luanti world backups (managed in bootstrap)"
+  type        = string
+}
+
+variable "backup_k8s_sas" {
+  description = "Kubernetes ServiceAccounts allowed to impersonate the backup GSA (format: namespace/ksa_name)"
+  type        = list(string)
+  default     = ["luanti/world1-backup"]
+}
