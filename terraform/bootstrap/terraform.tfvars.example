@@ -2,4 +2,4 @@ project_id        = "your-gcp-project-id"
 region            = "asia-southeast1"
 state_bucket_name = "your-gcp-project-id-tfstate"
 backup_bucket_name    = "your-gcp-project-id-backups"
-backup_retention_days = 14
+backup_retention_days = 90
