@@ -27,3 +27,29 @@ resource "google_storage_bucket" "tfstate" {
     managed_by = "terraform"
   }
 }
+
+# 持久备份桶：保存 Luanti 世界 SQLite 热备份，独立于 infra/apps 生命周期
+resource "google_storage_bucket" "backups" {
+  name                        = var.backup_bucket_name
+  location                    = var.region
+  storage_class               = "STANDARD"
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+
+  lifecycle_rule {
+    condition {
+      age = var.backup_retention_days
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  labels = {
+    project    = "luanti-gke"
+    layer      = "bootstrap"
+    purpose    = "backups"
+    managed_by = "terraform"
+  }
+}
