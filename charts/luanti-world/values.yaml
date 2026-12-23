@@ -74,3 +74,22 @@ resources:
 
 # 给服务端足够时间在收到 SIGTERM 后保存地图
 terminationGracePeriodSeconds: 60
+
+backup:
+  enabled: false
+  # 默认 UTC 20:00（吉隆坡时间 04:00）
+  schedule: "0 20 * * *"
+  bucket: ""
+  # GCS 对象前缀（留空默认 worlds/<release-name>）
+  prefix: ""
+  # Workload Identity 绑定的 GCP Service Account 邮箱
+  gcpServiceAccount: ""
+  snapshotImage: "alpine:3.20"
+  uploadImage: "gcr.io/google.com/cloudsdktool/google-cloud-cli:alpine"
+  # 两个容器顺序执行，实际调度只按单容器最大值计算（50m / 128Mi）
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
