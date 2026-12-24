@@ -11,7 +11,7 @@ metadata:
     checkov.io/skip3: "CKV_K8S_9=Luanti uses UDP only; Kubernetes has no native UDP readiness probe"
     checkov.io/skip4: "CKV_K8S_15=Using IfNotPresent with pinned version tags to avoid unnecessary pulls on Spot/kind"
     checkov.io/skip5: "CKV_K8S_43=Pinned version tags used; digest pinning tracked for future Renovate setup"
-spec:
+    checkov.io/skip6: "CKV2_K8S_6=GKE NetworkPolicy/Dataplane V2 disabled to preserve single e2-medium CPU budget (Phase 5)"
   replicas: 1
   serviceName: {{ .Release.Name }}
   selector:
