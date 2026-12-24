@@ -5,11 +5,14 @@ metadata:
   labels:
     app.kubernetes.io/name: luanti-world
     app.kubernetes.io/instance: {{ .Release.Name }}
+  annotations:
+    checkov.io/skip1: "CKV_K8S_21=Namespace supplied at deploy time via Helm/Terraform"
+    checkov.io/skip2: "CKV_K8S_8=Luanti uses UDP only; Kubernetes has no native UDP liveness probe"
+    checkov.io/skip3: "CKV_K8S_9=Luanti uses UDP only; Kubernetes has no native UDP readiness probe"
+    checkov.io/skip4: "CKV_K8S_15=Using IfNotPresent with pinned version tags to avoid unnecessary pulls on Spot/kind"
+    checkov.io/skip5: "CKV_K8S_43=Pinned version tags used; digest pinning tracked for future Renovate setup"
 spec:
-  # 一个世界只能有一个服务端进程，不要调大
   replicas: 1
-  # serviceName 严格来说应该指向 headless Service；
-  # 这里只有一个副本且不需要稳定的 Pod DNS，所以直接指向主 Service。
   serviceName: {{ .Release.Name }}
   selector:
     matchLabels:
@@ -21,43 +24,58 @@ spec:
         app.kubernetes.io/name: luanti-world
         app.kubernetes.io/instance: {{ .Release.Name }}
       annotations:
-        # 配置变了就滚动重启 Pod
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checkov.io/skip1: "CKV2_K8S_6=GKE NetworkPolicy/Dataplane V2 disabled to preserve single e2-medium CPU budget (Phase 5)"
     spec:
+      automountServiceAccountToken: false
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
       {{- with .Values.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       initContainers:
-      - name: install-game
-        image: alpine:3.20
-        command:
-          - sh
-          - -c
-          - |
-            GAMES_DIR=/var/lib/minetest/.minetest/games
-            if [ ! -d "$GAMES_DIR/minetest" ]; then
-              echo "Downloading minetest_game..."
-              mkdir -p "$GAMES_DIR"
-              wget -qO /tmp/game.tar.gz https://github.com/luanti-org/minetest_game/archive/refs/heads/master.tar.gz
-              tar -xzf /tmp/game.tar.gz -C "$GAMES_DIR"
-              mv "$GAMES_DIR/minetest_game-master" "$GAMES_DIR/minetest"
-              rm /tmp/game.tar.gz
-              echo "Done!"
-            else
-              echo "Game already installed, skipping."
-            fi
-            chown -R 30000:30000 /var/lib/minetest/.minetest
-        volumeMounts:
-          - name: data
-            mountPath: /var/lib/minetest
+        - name: install-game
+          image: alpine:3.20
+          {{- with .Values.containerSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          command:
+            - sh
+            - -c
+            - |
+              GAMES_DIR=/var/lib/minetest/.minetest/games
+              if [ ! -d "$GAMES_DIR/minetest" ]; then
+                echo "Downloading minetest_game..."
+                mkdir -p "$GAMES_DIR"
+                wget -qO /tmp/game.tar.gz https://github.com/luanti-org/minetest_game/archive/refs/heads/master.tar.gz
+                tar -xzf /tmp/game.tar.gz -C "$GAMES_DIR"
+                mv "$GAMES_DIR/minetest_game-master" "$GAMES_DIR/minetest"
+                rm /tmp/game.tar.gz
+                echo "Done!"
+              else
+                echo "Game already installed, skipping."
+              fi
+              if [ "$(id -u)" = "0" ]; then
+                chown -R 30000:30000 /var/lib/minetest/.minetest
+              fi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/minetest
+            - name: tmp
+              mountPath: /tmp
+          {{- with .Values.initResources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
       containers:
         - name: luanti
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          # 假设镜像的 ENTRYPOINT 是 luantiserver，这里只传参数。
-          # 部署前请用 docker inspect 核对。
+          {{- with .Values.containerSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           args:
             - --config
             - /etc/minetest/minetest.conf
@@ -80,6 +98,8 @@ spec:
             - name: config
               mountPath: /etc/minetest
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
           {{- with .Values.resources }}
           resources:
             {{- toYaml . | nindent 12 }}
@@ -88,6 +108,8 @@ spec:
         - name: config
           configMap:
             name: {{ .Release.Name }}-config
+        - name: tmp
+          emptyDir: {}
         {{- if not .Values.persistence.enabled }}
         - name: data
           emptyDir: {}

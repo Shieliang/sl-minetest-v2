@@ -27,7 +27,20 @@ containerPort: 30000
 # 官方镜像实际使用的用户我没有验证，可用下面的命令查看：
 #   docker inspect ghcr.io/luanti-org/luanti:5.18.1 --format '{{.Config.User}}'
 podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 30000
+  runAsGroup: 30000
   fsGroup: 30000
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
 
 # 容器启动参数。如果镜像的 ENTRYPOINT 不是 luantiserver，这里要相应调整。
 # 默认值在 statefulset.yaml 里用 gameId / worldName / containerPort 拼出来。
@@ -65,11 +78,21 @@ persistence:
   accessModes:
     - ReadWriteOnce
 
+# initContainer 与主容器串行运行；requests 不高于主容器 (50m/256Mi)，不增加 GKE 调度占用
+initResources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
 resources:
   requests:
     cpu: 250m
     memory: 256Mi
   limits:
+    cpu: 1000m
     memory: 768Mi
 
 # 给服务端足够时间在收到 SIGTERM 后保存地图

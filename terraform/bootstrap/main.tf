@@ -1,4 +1,5 @@
 resource "google_storage_bucket" "tfstate" {
+  #checkov:skip=CKV_GCP_62:Access logging bucket omitted to avoid extra storage cost in personal lab
   name                        = var.state_bucket_name
   location                    = var.region
   storage_class               = "STANDARD"
@@ -30,6 +31,8 @@ resource "google_storage_bucket" "tfstate" {
 
 # 持久备份桶：保存 Luanti 世界 SQLite 热备份，独立于 infra/apps 生命周期
 resource "google_storage_bucket" "backups" {
+  #checkov:skip=CKV_GCP_62:Access logging bucket omitted to avoid extra storage cost in personal lab
+  #checkov:skip=CKV_GCP_78:Uses immutable timestamped backup names with 90-day lifecycle deletion instead of versioning
   name                        = var.backup_bucket_name
   location                    = var.region
   storage_class               = "STANDARD"

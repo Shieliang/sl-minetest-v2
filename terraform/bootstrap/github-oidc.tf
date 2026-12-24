@@ -25,6 +25,7 @@ resource "google_iam_workload_identity_pool" "github" {
 }
 
 resource "google_iam_workload_identity_pool_provider" "github" {
+  #checkov:skip=CKV_GCP_125:Locked to exact case-sensitive Owner/repo via var.github_repository; ref restriction omitted so PR branches can run read-only plan
   workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
   workload_identity_pool_provider_id = "github-provider"
   display_name                       = "GitHub OIDC Provider"
@@ -59,6 +60,7 @@ resource "google_service_account_iam_member" "github_ci_wif" {
 
 # 4. 最小只读权限：读取项目资源与 IAM 策略 + 仅读 tfstate 桶（不碰 backups 桶）
 resource "google_project_iam_member" "github_ci_readonly" {
+  #checkov:skip=CKV_GCP_117:Read-only CI plan SA (zero write access); splitting into granular predefined viewer roles tracked as follow-up
   for_each = toset([
     "roles/viewer",
     "roles/iam.securityReviewer",

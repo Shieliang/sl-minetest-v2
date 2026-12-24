@@ -1,0 +1,5 @@
+# False positive: boolean setting forbidding empty passwords, not a secret
+KSV-0109
+
+# Accepted risk: dynamic home ISP IP makes static master authorized networks impractical; use VPN/bastion in prod
+GCP-0061
