@@ -1,5 +1,22 @@
-project_id   = "your-gcp-project-id"
-region       = "asia-southeast1"
-zone         = "asia-southeast1-b"
-cluster_name = "luanti-gke"
-namespace    = "luanti"
+project_id                 = "your-gcp-project-id"
+region                     = "asia-southeast1"
+zone                       = "asia-southeast1-b"
+cluster_name               = "luanti-gke"
+namespace                  = "luanti"
+backup_bucket              = "your-gcp-project-id-backups"
+backup_gcp_service_account = "luanti-backup-sa@your-gcp-project-id.iam.gserviceaccount.com"
+
+worlds = {
+  world1 = {
+    server_name        = "Luanti World 1 (GKE)"
+    server_description = "Private survival world 1 on GKE"
+    port               = 30000
+    backup_schedule    = "0 20 * * *"
+  }
+  world2 = {
+    server_name        = "Luanti World 2 (GKE)"
+    server_description = "Private survival world 2 on GKE"
+    port               = 30001
+    backup_schedule    = "15 20 * * *"
+  }
+}
