@@ -101,6 +101,13 @@ resource "google_container_cluster" "primary" {
     workload_pool = "${var.project_id}.svc.id.goog"
   }
 
+  # 显式启用 GKE Managed Service for Prometheus（GMP）
+  monitoring_config {
+    managed_prometheus {
+      enabled = true
+    }
+  }
+
   resource_labels = {
     project    = "luanti-gke"
     layer      = "infra"
