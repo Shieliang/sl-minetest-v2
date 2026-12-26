@@ -332,4 +332,5 @@ done
 
 ## Development Logs
 
-Detailed daily implementation notes, raw command outputs, and troubleshooting history live under [`docs/dev-logs/`](docs/dev-logs/).
+- **FinOps & Cost Analysis**: Full SKU breakdown, rightsizing data, and LoadBalancer cost trade-offs in [`docs/finops.md`](docs/finops.md).
+- Detailed daily implementation notes, raw command outputs, and troubleshooting history live under [`docs/dev-logs/`](docs/dev-logs/).
