@@ -273,6 +273,12 @@ terraform -chdir=terraform/apps apply
 
 # Get external UDP LoadBalancer IPs
 kubectl get pods,pvc,svc -n luanti
+# Refresh kubectl credential
+gcloud container clusters get-credentials luanti-gke \
+  --zone asia-southeast1-b \
+  --project sl-minetest-v2
+
+kubectl get nodes
 ```
 
 ### 3. Manual Backup & Disaster Recovery
