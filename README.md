@@ -276,7 +276,7 @@ kubectl get pods,pvc,svc -n luanti
 # Refresh kubectl credential
 gcloud container clusters get-credentials luanti-gke \
   --zone asia-southeast1-b \
-  --project sl-minetest-v2
+  --project <PROJECT_ID>
 
 kubectl get nodes
 ```
