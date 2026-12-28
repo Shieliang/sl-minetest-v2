@@ -1,3 +1,7 @@
+# ---------------------------------------------------------------
+# Chart 是一个Metadata文件，描述了一个Helm Chart的基本信息
+# ---------------------------------------------------------------
+
 apiVersion: v2
 name: luanti-world
 description: One Luanti (formerly Minetest) world = one StatefulSet + one PVC + one UDP Service
