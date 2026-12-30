@@ -149,7 +149,8 @@ All skips are resource-scoped with inline justifications (no blanket disables):
 
 ## Observability (GMP & Cloud Logging)
 
-![Cloud Monitoring Dashboard](docs/assets/monitoring-dashboard.png)
+![Cloud Monitoring Dashboard](docs/assets/monitor-dashboard1.png)
+![Cloud Monitoring Dashboard](docs/assets/monitor-dashboard2.png)
 
 Monitoring resources live in `terraform/infra/monitoring.tf` and follow the cluster lifecycle:
 
